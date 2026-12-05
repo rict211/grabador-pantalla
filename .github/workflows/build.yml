@@ -27,6 +27,7 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
+          KEYSTORE_PASSWORD=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d ' \r\n\t')
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
             # Quita espacios y saltos de línea que se cuelan al copiar y pegar.
             printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n\t"' | base64 -d -i > "$RUNNER_TEMP/release.jks" || true
