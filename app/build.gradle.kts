@@ -11,24 +11,31 @@ android {
         applicationId = "com.grabador.pantalla"
         minSdk = 29
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
-    // Llave fija para que cada APK nuevo se pueda instalar encima del anterior.
+    // La llave de publicación NO está en el repositorio. GitHub la entrega desde sus
+    // secretos (KEYSTORE_BASE64 y KEYSTORE_PASSWORD) solo mientras compila.
+    val releaseStore = System.getenv("RELEASE_STORE_FILE")
+    val releasePassword = System.getenv("RELEASE_STORE_PASSWORD")
+    val hasReleaseKey = !releaseStore.isNullOrBlank() && !releasePassword.isNullOrBlank()
+
     signingConfigs {
-        getByName("debug") {
-            storeFile = rootProject.file("keystore/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(releaseStore!!)
+                storePassword = releasePassword
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS") ?: "grabador"
+                keyPassword = releasePassword
+            }
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
         }
     }
 

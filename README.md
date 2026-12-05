@@ -50,4 +50,13 @@ Por línea de comandos (requiere JDK 17 y el SDK de Android):
 # APK en app/build/outputs/apk/debug/app-debug.apk
 ```
 
-El proyecto usa una llave de firma fija (`keystore/debug.keystore`) para que cada versión nueva se instale encima de la anterior. **Antes de vender la app en Google Play**, crea una llave de publicación propia y guárdala fuera del repositorio.
+Sin llave, `assembleDebug` genera una versión de prueba.
+
+## Llave de firma (publicación)
+
+La llave de publicación **no está en el repositorio**. GitHub la guarda como secreto y la usa solo mientras compila:
+
+- `KEYSTORE_BASE64`: el archivo de la llave en texto (base64).
+- `KEYSTORE_PASSWORD`: su contraseña (alias `grabador`).
+
+Con esos secretos, cada compilación genera `GrabadorPantalla.apk` (para instalar) y `GrabadorPantalla-GooglePlay.aab` (para subir a Google Play), firmados con la llave. Guarda una copia de la llave y la contraseña en un lugar seguro: sin ellas no se pueden publicar actualizaciones con la misma firma.

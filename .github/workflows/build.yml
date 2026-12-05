@@ -21,24 +21,51 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Compilar
+      - name: Preparar la llave de firma
+        id: llave
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "RELEASE_STORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "firmada=si" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Faltan los secretos KEYSTORE_BASE64 y KEYSTORE_PASSWORD; se compila una versión de prueba."
+            echo "firmada=no" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compilar versión firmada (APK + paquete para Google Play)
+        if: steps.llave.outputs.firmada == 'si'
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk GrabadorPantalla.apk
+          cp app/build/outputs/bundle/release/app-release.aab GrabadorPantalla-GooglePlay.aab
+
+      - name: Compilar versión de prueba
+        if: steps.llave.outputs.firmada != 'si'
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk GrabadorPantalla.apk
 
-      - name: Preparar APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk GrabadorPantalla.apk
+      - name: Borrar la llave
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GrabadorPantalla-apk
-          path: GrabadorPantalla.apk
+          name: GrabadorPantalla
+          path: GrabadorPantalla*
 
       - name: Publicar en Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete ultima --yes --cleanup-tag || true
-          gh release create ultima GrabadorPantalla.apk \
+          gh release create ultima GrabadorPantalla* \
             --title "Última versión" \
-            --notes "APK compilado automáticamente (commit ${GITHUB_SHA::7}). Descarga GrabadorPantalla.apk e instálalo en tu celular."
+            --notes "Compilado automáticamente (commit ${GITHUB_SHA::7}). GrabadorPantalla.apk se instala en el celular; GrabadorPantalla-GooglePlay.aab es el archivo que se sube a Google Play."
