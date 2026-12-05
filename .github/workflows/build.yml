@@ -26,23 +26,47 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        shell: python
         run: |
-          KEYSTORE_PASSWORD=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d ' \r\n\t')
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
-            # Quita espacios y saltos de línea que se cuelan al copiar y pegar.
-            printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n\t"' | base64 -d -i > "$RUNNER_TEMP/release.jks" || true
-            if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$KEYSTORE_PASSWORD" > /dev/null 2>&1; then
-              echo "::error::La llave o la contraseña no son válidas. Revisa que KEYSTORE_BASE64 tenga la línea completa y KEYSTORE_PASSWORD la contraseña exacta."
-              echo "Tamaño del texto recibido: $(printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n\t' | wc -c) caracteres (debería ser 5736)."
-              exit 1
-            fi
-            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-            echo "RELEASE_STORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-            echo "firmada=si" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Faltan los secretos KEYSTORE_BASE64 y KEYSTORE_PASSWORD; se compila una versión de prueba."
-            echo "firmada=no" >> "$GITHUB_OUTPUT"
-          fi
+          # Acepta los secretos aunque se haya pegado el archivo de texto completo,
+          # con espacios o saltos de línea de más.
+          import base64, os, re, subprocess
+          raw_key = os.environ.get("KEYSTORE_BASE64", "")
+          raw_pw = os.environ.get("KEYSTORE_PASSWORD", "")
+          out = open(os.environ["GITHUB_OUTPUT"], "a")
+          if not raw_key.strip() or not raw_pw.strip():
+              print("::warning::Faltan los secretos KEYSTORE_BASE64 y KEYSTORE_PASSWORD; se compila una versión de prueba.")
+              out.write("firmada=no\n")
+              raise SystemExit(0)
+
+          compact = re.sub(r"\s+", "", raw_key)
+          runs = re.findall(r"[A-Za-z0-9+/]{1000,}={0,2}", compact)
+          if not runs:
+              raise SystemExit("::error::KEYSTORE_BASE64 no contiene la llave. Pega la línea larga del archivo secretos-github.txt.")
+          path = os.path.join(os.environ["RUNNER_TEMP"], "release.jks")
+          open(path, "wb").write(base64.b64decode(max(runs, key=len)))
+
+          candidates = []
+          for text in (raw_pw, raw_key):
+              m = re.search(r"KEYSTORE_PASSWORD\s*Valor:\s*(\S+)", text)
+              if m:
+                  candidates.append(m.group(1))
+          candidates.append(raw_pw.strip())
+          candidates += raw_pw.split()
+          password = None
+          for c in dict.fromkeys(candidates):
+              ok = subprocess.run(["keytool", "-list", "-keystore", path, "-storepass", c],
+                                  capture_output=True).returncode == 0
+              if ok:
+                  password = c
+                  break
+          if password is None:
+              raise SystemExit("::error::La contraseña KEYSTORE_PASSWORD no abre la llave. Pega solo la contraseña del archivo secretos-github.txt.")
+          print(f"::add-mask::{password}")
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              env.write(f"RELEASE_STORE_FILE={path}\nRELEASE_STORE_PASSWORD={password}\n")
+          out.write("firmada=si\n")
+          print("Llave lista.")
 
       - name: Compilar versión firmada (APK + paquete para Google Play)
         if: steps.llave.outputs.firmada == 'si'
