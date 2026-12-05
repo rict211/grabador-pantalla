@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Grabador de Pantalla</string>
+    <string name="gallery_title">Mis grabaciones</string>
+    <string name="intro">Graba la pantalla con audio y dibuja encima mientras grabas. Los trazos quedan en el video.</string>
+    <string name="audio_title">Audio</string>
+    <string name="audio_mic">Micrófono</string>
+    <string name="audio_internal">Audio interno del celular</string>
+    <string name="audio_both">Micrófono + audio interno</string>
+    <string name="audio_none">Sin audio</string>
+    <string name="quality_title">Calidad del video</string>
+    <string name="quality_720">720p (archivo más liviano)</string>
+    <string name="quality_1080">1080p (mejor calidad)</string>
+    <string name="start_recording">Iniciar grabación</string>
+    <string name="stop_recording">Detener grabación</string>
+    <string name="open_gallery">Mis grabaciones</string>
+    <string name="hint">Al iniciar aparece un botón flotante: pausa, detén o toca el lápiz para dibujar sobre la pantalla.</string>
+    <string name="status_recording">● Grabando</string>
+    <string name="empty_gallery">Todavía no hay grabaciones.</string>
+</resources>
