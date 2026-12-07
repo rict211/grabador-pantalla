@@ -119,10 +119,13 @@ class RecorderService : Service() {
         }
 
         isRunning = true
+        current = this
+        getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification(false))
         overlay = OverlayController(
             this,
             onPauseToggle = { togglePause() },
-            onStop = { stopRecording() }
+            onStop = { stopRecording() },
+            elapsedMs = { recorder?.elapsedMs() ?: 0L }
         ).also {
             try {
                 it.show()
@@ -145,6 +148,7 @@ class RecorderService : Service() {
         if (stopping) return
         stopping = true
         isRunning = false
+        current = null
         overlay?.hide()
         overlay = null
         runCatching { virtualDisplay?.release() }
@@ -187,6 +191,7 @@ class RecorderService : Service() {
             runCatching { projection?.stop() }
         }
         isRunning = false
+        current = null
         super.onDestroy()
     }
 
@@ -227,10 +232,21 @@ class RecorderService : Service() {
             this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        return Notification.Builder(this, CHANNEL_REC)
+        val elapsed = recorder?.elapsedMs() ?: 0L
+        val builder = Notification.Builder(this, CHANNEL_REC)
             .setSmallIcon(R.drawable.ic_videocam)
-            .setContentTitle(if (paused) "Grabación en pausa" else "Grabando la pantalla")
-            .setContentText("Usa el botón flotante o estos botones")
+        if (paused) {
+            builder.setContentTitle("Grabación en pausa · ${OverlayController.formatTime(elapsed)}")
+                .setShowWhen(false)
+        } else {
+            // El cronómetro de la notificación cuenta el tiempo de grabación.
+            builder.setContentTitle("Grabando la pantalla")
+                .setUsesChronometer(true)
+                .setShowWhen(true)
+                .setWhen(System.currentTimeMillis() - elapsed)
+        }
+        return builder
+            .setContentText("Usa la bola flotante o estos botones")
             .setOngoing(true)
             .setContentIntent(open)
             .addAction(
@@ -280,6 +296,14 @@ class RecorderService : Service() {
         @Volatile
         var isRunning = false
             private set
+
+        @Volatile
+        private var current: RecorderService? = null
+
+        /** Tiempo grabado hasta ahora (0 si no se está grabando). */
+        fun elapsedMs(): Long = current?.recorder?.elapsedMs() ?: 0L
+
+        fun isPaused(): Boolean = current?.recorder?.isPaused == true
 
         fun start(ctx: Context, resultCode: Int, data: Intent) {
             val i = Intent(ctx, RecorderService::class.java)

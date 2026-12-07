@@ -77,6 +77,7 @@ class ScreenRecorder(
     private var startUs = -1L
     private var pauseStartUs = 0L
     private var pausedTotalUs = 0L
+    private var recordStartUs = 0L
     private var resumeAtUs = 0L
     private var lastVideoPts = -1L
     private var lastAudioPts = -1L
@@ -203,6 +204,7 @@ class ScreenRecorder(
     }
 
     fun start() {
+        synchronized(timeLock) { recordStartUs = nowUs() }
         running = true
         videoCodec.start()
         audioCodec?.start()
@@ -211,6 +213,15 @@ class ScreenRecorder(
         videoThread = thread(name = "codificador-video") { safeRun { drainVideo() } }
         if (audioCodec != null) {
             audioThread = thread(name = "codificador-audio") { safeRun { audioLoop() } }
+        }
+    }
+
+    /** Tiempo grabado en milisegundos, sin contar las pausas. */
+    fun elapsedMs(): Long {
+        synchronized(timeLock) {
+            if (recordStartUs == 0L) return 0
+            val end = if (isPaused) pauseStartUs else nowUs()
+            return max(0L, (end - recordStartUs - pausedTotalUs) / 1000)
         }
     }
 

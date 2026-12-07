@@ -14,7 +14,7 @@
     <string name="start_recording">Iniciar grabación</string>
     <string name="stop_recording">Detener grabación</string>
     <string name="open_gallery">Mis grabaciones</string>
-    <string name="hint">Al iniciar aparece un botón flotante: pausa, detén o toca el lápiz para dibujar sobre la pantalla.</string>
+    <string name="hint">Al iniciar aparece una bola flotante con el tiempo de grabación. Tócala para pausar, detener o dibujar; arrástrala para moverla.</string>
     <string name="status_recording">● Grabando</string>
     <string name="empty_gallery">Todavía no hay grabaciones.</string>
 </resources>

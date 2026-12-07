@@ -11,8 +11,8 @@ android {
         applicationId = "com.grabador.pantalla"
         minSdk = 29
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     // La llave de publicación NO está en el repositorio. GitHub la entrega desde sus

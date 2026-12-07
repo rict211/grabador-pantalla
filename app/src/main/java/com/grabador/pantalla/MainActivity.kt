@@ -68,15 +68,31 @@ class MainActivity : Activity() {
         }
     }
 
+    private val ticker = object : Runnable {
+        override fun run() {
+            updateUi()
+            btnStart.postDelayed(this, 500)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
-        updateUi()
+        ticker.run()
+    }
+
+    override fun onPause() {
+        btnStart.removeCallbacks(ticker)
+        super.onPause()
     }
 
     private fun updateUi() {
         val running = RecorderService.isRunning
         btnStart.setText(if (running) R.string.stop_recording else R.string.start_recording)
         status.visibility = if (running) View.VISIBLE else View.GONE
+        if (running) {
+            val time = OverlayController.formatTime(RecorderService.elapsedMs())
+            status.text = if (RecorderService.isPaused()) "⏸ En pausa · $time" else "● Grabando · $time"
+        }
     }
 
     /** Pide, en orden, los permisos necesarios y luego la captura de pantalla. */

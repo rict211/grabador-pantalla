@@ -6,7 +6,17 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
+import android.animation.ValueAnimator
+import android.graphics.Typeface
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
+import android.view.ViewConfiguration
+import android.view.animation.DecelerateInterpolator
+import android.widget.FrameLayout
+import android.widget.TextView
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -16,6 +26,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
@@ -26,6 +37,7 @@ class OverlayController(
     private val context: Context,
     private val onPauseToggle: () -> Unit,
     private val onStop: () -> Unit,
+    private val elapsedMs: () -> Long,
 ) {
     private val wm = context.getSystemService(WindowManager::class.java)
     private val density = context.resources.displayMetrics.density
@@ -36,6 +48,12 @@ class OverlayController(
     private lateinit var bubbleParams: WindowManager.LayoutParams
     private lateinit var btnPause: ImageButton
     private lateinit var btnPen: ImageButton
+    private lateinit var menu: LinearLayout
+    private lateinit var timeText: TextView
+    private lateinit var ballBackground: GradientDrawable
+    private val ticker = Handler(Looper.getMainLooper())
+    private var snapAnimator: ValueAnimator? = null
+    private var paused = false
     private var toolbar: View? = null
     private var shown = false
     private var drawingEnabled = false
@@ -52,6 +70,19 @@ class OverlayController(
     private var eraserButton: ImageButton? = null
 
     private fun dp(v: Int) = (v * density).roundToInt()
+
+    companion object {
+        private const val BALL_DP = 60
+
+        fun formatTime(ms: Long): String {
+            val total = ms / 1000
+            val h = total / 3600
+            val m = (total % 3600) / 60
+            val sec = total % 60
+            return if (h > 0) String.format("%d:%02d:%02d", h, m, sec)
+            else String.format("%02d:%02d", m, sec)
+        }
+    }
 
     private fun overlayParams(w: Int, h: Int, flags: Int) = WindowManager.LayoutParams(
         w, h,
@@ -88,15 +119,17 @@ class OverlayController(
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = dp(8)
+            x = 0
             y = dp(200)
         }
         wm.addView(bubble, bubbleParams)
+        startTicker()
     }
 
     fun hide() {
         if (!shown) return
         shown = false
+        ticker.removeCallbacksAndMessages(null)
         toolbar?.let { runCatching { wm.removeView(it) } }
         toolbar = null
         runCatching { wm.removeView(bubble) }
@@ -105,68 +138,149 @@ class OverlayController(
 
     fun setPaused(paused: Boolean) {
         if (!shown) return
+        this.paused = paused
         btnPause.setImageResource(if (paused) R.drawable.ic_play else R.drawable.ic_pause)
         btnPause.contentDescription = if (paused) "Continuar" else "Pausar"
+        ballBackground.setColor(Color.parseColor(if (paused) "#616161" else "#E53935"))
+        updateTime()
     }
 
-    // ---------- Botón flotante ----------
+    // ---------- Bola flotante con el tiempo ----------
+
+    private fun updateTime() {
+        timeText.text = formatTime(elapsedMs())
+        // En pausa el tiempo parpadea.
+        timeText.alpha = if (paused && (SystemClock.uptimeMillis() / 600) % 2 == 0L) 0.3f else 1f
+    }
+
+    private fun startTicker() {
+        ticker.post(object : Runnable {
+            override fun run() {
+                if (!shown) return
+                updateTime()
+                ticker.postDelayed(this, 300)
+            }
+        })
+    }
 
     @SuppressLint("ClickableViewAccessibility")
     private fun buildBubble(): LinearLayout {
         val layout = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
+        }
+
+        // La bola: círculo rojo con el tiempo de grabación.
+        ballBackground = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.parseColor("#E53935"))
+            setStroke(dp(2), Color.WHITE)
+        }
+        timeText = TextView(context).apply {
+            text = formatTime(0)
+            setTextColor(Color.WHITE)
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+        }
+        val ball = FrameLayout(context).apply {
+            background = ballBackground
+            elevation = dp(6).toFloat()
+            contentDescription = "Tiempo de grabación. Toca para ver los controles"
+            addView(
+                timeText,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
+        layout.addView(ball, LinearLayout.LayoutParams(dp(BALL_DP), dp(BALL_DP)).apply {
+            setMargins(dp(4), dp(4), dp(4), dp(4))
+        })
+
+        // Menú que se abre al tocar la bola.
+        menu = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(4), dp(4), dp(4), dp(4))
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#E6212121"))
-                cornerRadius = dp(28).toFloat()
+                cornerRadius = dp(26).toFloat()
             }
+            visibility = View.GONE
         }
-
-        val handle = ImageView(context).apply {
-            setImageResource(R.drawable.ic_drag)
-            imageTintList = ColorStateList.valueOf(Color.parseColor("#BDBDBD"))
-            contentDescription = "Mover"
-            setPadding(dp(10), dp(4), dp(10), dp(4))
-        }
-        layout.addView(handle, LinearLayout.LayoutParams(dp(44), dp(28)))
-
         btnPause = iconButton(R.drawable.ic_pause, "Pausar") { onPauseToggle() }
-        layout.addView(btnPause, LinearLayout.LayoutParams(dp(44), dp(44)))
-
+        menu.addView(btnPause, LinearLayout.LayoutParams(dp(44), dp(44)))
         val btnStop = iconButton(R.drawable.ic_stop, "Detener") { onStop() }
         btnStop.imageTintList = ColorStateList.valueOf(Color.parseColor("#FF5252"))
-        layout.addView(btnStop, LinearLayout.LayoutParams(dp(44), dp(44)))
-
+        menu.addView(btnStop, LinearLayout.LayoutParams(dp(44), dp(44)))
         btnPen = iconButton(R.drawable.ic_edit, "Dibujar") { setDrawingEnabled(!drawingEnabled) }
-        layout.addView(btnPen, LinearLayout.LayoutParams(dp(44), dp(44)))
+        menu.addView(btnPen, LinearLayout.LayoutParams(dp(44), dp(44)))
+        layout.addView(menu, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(2) })
 
-        // Arrastrar desde la manija para mover el botón.
+        // Tocar la bola abre o cierra el menú; arrastrarla la mueve y al soltarla se pega al borde.
+        val slop = ViewConfiguration.get(context).scaledTouchSlop
         var startX = 0
         var startY = 0
         var touchX = 0f
         var touchY = 0f
-        handle.setOnTouchListener { _, e ->
+        var dragging = false
+        ball.setOnTouchListener { _, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    snapAnimator?.cancel()
                     startX = bubbleParams.x
                     startY = bubbleParams.y
                     touchX = e.rawX
                     touchY = e.rawY
+                    dragging = false
+                    ball.animate().scaleX(0.92f).scaleY(0.92f).setDuration(80).start()
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = e.rawX - touchX
                     val dy = e.rawY - touchY
-                    if (abs(dx) > 2 || abs(dy) > 2) {
+                    if (!dragging && (abs(dx) > slop || abs(dy) > slop)) dragging = true
+                    if (dragging) {
                         bubbleParams.x = startX + dx.roundToInt()
-                        bubbleParams.y = startY + dy.roundToInt()
+                        bubbleParams.y = max(0, startY + dy.roundToInt())
                         runCatching { wm.updateViewLayout(layout, bubbleParams) }
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    ball.animate().scaleX(1f).scaleY(1f).setDuration(80).start()
+                    if (dragging) {
+                        snapToEdge()
+                    } else if (e.actionMasked == MotionEvent.ACTION_UP) {
+                        menu.visibility = if (menu.visibility == View.VISIBLE) View.GONE else View.VISIBLE
                     }
                 }
             }
             true
         }
         return layout
+    }
+
+    private fun screenWidth(): Int =
+        if (Build.VERSION.SDK_INT >= 30) wm.currentWindowMetrics.bounds.width()
+        else context.resources.displayMetrics.widthPixels
+
+    private fun snapToEdge() {
+        val width = screenWidth()
+        val w = bubble.width
+        val target = if (bubbleParams.x + w / 2 < width / 2) 0 else width - w
+        snapAnimator = ValueAnimator.ofInt(bubbleParams.x, target).apply {
+            duration = 220
+            interpolator = DecelerateInterpolator()
+            addUpdateListener {
+                if (!shown) return@addUpdateListener
+                bubbleParams.x = it.animatedValue as Int
+                runCatching { wm.updateViewLayout(bubble, bubbleParams) }
+            }
+            start()
+        }
     }
 
     private fun iconButton(icon: Int, desc: String, onClick: () -> Unit) = ImageButton(context).apply {

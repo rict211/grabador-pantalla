@@ -4,7 +4,8 @@ App para Android que graba la pantalla con audio y deja dibujar encima mientras 
 
 ## Qué hace
 
-- **Grabar pantalla:** iniciar, pausar y detener desde un botón flotante (o desde la notificación).
+- **Grabar pantalla:** iniciar, pausar y detener desde una bola flotante (o desde la notificación).
+- **Tiempo de grabación:** se ve en la bola flotante, en la notificación y en la pantalla principal.
 - **Audio:** micrófono, audio interno del celular, ambos mezclados, o sin audio.
 - **Dibujar:** el lápiz del botón flotante activa una capa transparente. Hay 6 colores, grosor ajustable, borrador, deshacer y borrar todo.
 - **Mis grabaciones:** galería dentro de la app para reproducir, compartir o eliminar.
@@ -26,16 +27,15 @@ También está en **Actions** → la última ejecución → *Artifacts*.
 
 1. Elige el audio y la calidad, y toca **Iniciar grabación**.
 2. Acepta "Mostrar sobre otras apps", el micrófono (si grabas voz) y la captura de pantalla.
-3. Aparece el botón flotante:
-   - ⏸ pausa / ▶ continúa
-   - ⏹ detiene y guarda
-   - ✏️ activa o desactiva el dibujo (aparece la barra de colores arriba)
-   - Arrastra la manija superior (≡) para mover el botón.
+3. Aparece una bola roja flotante con el tiempo de grabación:
+   - Tócala para abrir o cerrar el menú: ⏸ pausa / ▶ continúa, ⏹ detiene y guarda, ✏️ dibujar.
+   - Arrástrala para moverla; al soltarla se pega al borde de la pantalla.
+   - En pausa la bola se pone gris y el tiempo parpadea.
 
 ## Notas
 
 - El audio interno solo se graba de apps que lo permiten (por ejemplo, YouTube y la mayoría de juegos). Las llamadas y algunas apps lo bloquean por diseño de Android.
-- El botón flotante y la barra de dibujo también se ven en el video.
+- La bola flotante y la barra de dibujo también se ven en el video.
 - Los trazos se ven un poco translúcidos: Android 12+ exige que una capa sobre otras apps no sea totalmente opaca para dejar pasar los toques.
 - Si giras el celular durante la grabación, el video conserva la orientación con la que empezó.
 
