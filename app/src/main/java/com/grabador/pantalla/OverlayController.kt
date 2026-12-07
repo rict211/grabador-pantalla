@@ -57,6 +57,7 @@ class OverlayController(
     private var toolbar: View? = null
     private var shown = false
     private var drawingEnabled = false
+    private var drawingAttached = false
 
     private val colors = intArrayOf(
         Color.parseColor("#F44336"), // rojo
@@ -95,21 +96,18 @@ class OverlayController(
         if (shown) return
         shown = true
 
-        // 1) Capa de dibujo a pantalla completa. Mientras el lápiz está apagado deja pasar
-        // los toques. Android 12+ solo deja pasar toques si la capa tiene opacidad <= 0.8.
+        // 1) Capa de dibujo. Solo se pone sobre la pantalla mientras el lápiz está activo,
+        // para no bloquear los toques ni los menús de la app que se está grabando.
         drawingView = DrawingView(context).apply { strokeWidthPx = 6 * density }
         drawingParams = overlayParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
         ).apply {
-            alpha = 0.8f
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
-        wm.addView(drawingView, drawingParams)
 
         // 2) Botón flotante.
         bubble = buildBubble()
@@ -133,7 +131,8 @@ class OverlayController(
         toolbar?.let { runCatching { wm.removeView(it) } }
         toolbar = null
         runCatching { wm.removeView(bubble) }
-        runCatching { wm.removeView(drawingView) }
+        if (drawingAttached) runCatching { wm.removeView(drawingView) }
+        drawingAttached = false
     }
 
     fun setPaused(paused: Boolean) {
@@ -305,12 +304,23 @@ class OverlayController(
 
     private fun setDrawingEnabled(enabled: Boolean) {
         drawingEnabled = enabled
-        drawingParams.flags = if (enabled) {
-            drawingParams.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        if (enabled) {
+            if (!drawingAttached) {
+                runCatching { wm.addView(drawingView, drawingParams) }
+                drawingAttached = true
+                // La bola tiene que quedar por encima de la capa de dibujo.
+                runCatching {
+                    wm.removeView(bubble)
+                    wm.addView(bubble, bubbleParams)
+                }
+            }
         } else {
-            drawingParams.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            // Al apagar el lápiz se borran los trazos y se quita la capa: la app de abajo
+            // vuelve a recibir todos los toques con normalidad.
+            drawingView.clear()
+            if (drawingAttached) runCatching { wm.removeView(drawingView) }
+            drawingAttached = false
         }
-        runCatching { wm.updateViewLayout(drawingView, drawingParams) }
         (btnPen.background as GradientDrawable).setColor(
             if (enabled) Color.parseColor("#D32F2F") else Color.TRANSPARENT
         )

@@ -36,7 +36,7 @@ También está en **Actions** → la última ejecución → *Artifacts*.
 
 - El audio interno solo se graba de apps que lo permiten (por ejemplo, YouTube y la mayoría de juegos). Las llamadas y algunas apps lo bloquean por diseño de Android.
 - La bola flotante y la barra de dibujo también se ven en el video.
-- Los trazos se ven un poco translúcidos: Android 12+ exige que una capa sobre otras apps no sea totalmente opaca para dejar pasar los toques.
+- Al apagar el lápiz se borran los trazos. Así la app que estás grabando recibe los toques con normalidad (menús, listas y botones).
 - Si giras el celular durante la grabación, el video conserva la orientación con la que empezó.
 
 ## Compilar en tu computadora
