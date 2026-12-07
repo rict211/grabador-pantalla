@@ -68,15 +68,17 @@ class MainActivity : Activity() {
         }
     }
 
+    // Refresca el tiempo solo mientras hay una grabación y esta pantalla está al frente.
     private val ticker = object : Runnable {
         override fun run() {
             updateUi()
-            btnStart.postDelayed(this, 500)
+            if (RecorderService.isRunning) btnStart.postDelayed(this, 1000)
         }
     }
 
     override fun onResume() {
         super.onResume()
+        btnStart.removeCallbacks(ticker)
         ticker.run()
     }
 
@@ -87,11 +89,14 @@ class MainActivity : Activity() {
 
     private fun updateUi() {
         val running = RecorderService.isRunning
-        btnStart.setText(if (running) R.string.stop_recording else R.string.start_recording)
-        status.visibility = if (running) View.VISIBLE else View.GONE
+        val label = getString(if (running) R.string.stop_recording else R.string.start_recording)
+        if (btnStart.text.toString() != label) btnStart.text = label
+        val visibility = if (running) View.VISIBLE else View.GONE
+        if (status.visibility != visibility) status.visibility = visibility
         if (running) {
             val time = OverlayController.formatTime(RecorderService.elapsedMs())
-            status.text = if (RecorderService.isPaused()) "⏸ En pausa · $time" else "● Grabando · $time"
+            val text = if (RecorderService.isPaused()) "⏸ En pausa · $time" else "● Grabando · $time"
+            if (status.text.toString() != text) status.text = text
         }
     }
 
@@ -152,6 +157,7 @@ class MainActivity : Activity() {
     }
 
     private fun requestCapture() {
+        btnStart.removeCallbacks(ticker)
         val mpm = getSystemService(MediaProjectionManager::class.java)
         startActivityForResult(mpm.createScreenCaptureIntent(), REQ_CAPTURE)
     }

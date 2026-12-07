@@ -208,7 +208,8 @@ class OverlayController(
                 setColor(Color.parseColor("#E6212121"))
                 cornerRadius = dp(26).toFloat()
             }
-            visibility = View.GONE
+            // Abierto al empezar, para que los controles estén a la vista.
+            visibility = View.VISIBLE
         }
         btnPause = iconButton(R.drawable.ic_pause, "Pausar") { onPauseToggle() }
         menu.addView(btnPause, LinearLayout.LayoutParams(dp(44), dp(44)))
@@ -222,7 +223,7 @@ class OverlayController(
         ).apply { topMargin = dp(2) })
 
         // Tocar la bola abre o cierra el menú; arrastrarla la mueve y al soltarla se pega al borde.
-        val slop = ViewConfiguration.get(context).scaledTouchSlop
+        val slop = ViewConfiguration.get(context).scaledTouchSlop * 2
         var startX = 0
         var startY = 0
         var touchX = 0f
@@ -254,13 +255,19 @@ class OverlayController(
                     if (dragging) {
                         snapToEdge()
                     } else if (e.actionMasked == MotionEvent.ACTION_UP) {
-                        menu.visibility = if (menu.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                        toggleMenu()
                     }
                 }
             }
             true
         }
         return layout
+    }
+
+    private fun toggleMenu() {
+        menu.visibility = if (menu.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        // Forzar que la ventana flotante cambie de tamaño para mostrar u ocultar el menú.
+        bubble.post { runCatching { wm.updateViewLayout(bubble, bubbleParams) } }
     }
 
     private fun screenWidth(): Int =

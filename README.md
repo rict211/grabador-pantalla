@@ -28,7 +28,7 @@ También está en **Actions** → la última ejecución → *Artifacts*.
 1. Elige el audio y la calidad, y toca **Iniciar grabación**.
 2. Acepta "Mostrar sobre otras apps", el micrófono (si grabas voz) y la captura de pantalla.
 3. Aparece una bola roja flotante con el tiempo de grabación:
-   - Tócala para abrir o cerrar el menú: ⏸ pausa / ▶ continúa, ⏹ detiene y guarda, ✏️ dibujar.
+   - El menú empieza abierto. Toca la bola para cerrarlo o abrirlo: ⏸ pausa / ▶ continúa, ⏹ detiene y guarda, ✏️ dibujar.
    - Arrástrala para moverla; al soltarla se pega al borde de la pantalla.
    - En pausa la bola se pone gris y el tiempo parpadea.
 
