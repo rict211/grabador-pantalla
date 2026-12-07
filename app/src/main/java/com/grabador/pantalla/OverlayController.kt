@@ -15,7 +15,12 @@ import android.os.SystemClock
 import android.view.Gravity
 import android.view.ViewConfiguration
 import android.view.animation.DecelerateInterpolator
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.Button
+import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.Toast
 import android.widget.TextView
 import android.view.MotionEvent
 import android.view.View
@@ -69,6 +74,9 @@ class OverlayController(
     )
     private val colorViews = ArrayList<View>()
     private var eraserButton: ImageButton? = null
+    private var undoButton: ImageButton? = null
+    private var redoButton: ImageButton? = null
+    private var textInput: View? = null
 
     private fun dp(v: Int) = (v * density).roundToInt()
 
@@ -128,6 +136,7 @@ class OverlayController(
         if (!shown) return
         shown = false
         ticker.removeCallbacksAndMessages(null)
+        hideTextInput()
         toolbar?.let { runCatching { wm.removeView(it) } }
         toolbar = null
         runCatching { wm.removeView(bubble) }
@@ -370,6 +379,10 @@ class OverlayController(
         }
         eraserButton = eraser
         row1.addView(eraser, LinearLayout.LayoutParams(dp(40), dp(40)))
+        row1.addView(
+            iconButton(R.drawable.ic_text, "Agregar texto") { showTextInput() },
+            LinearLayout.LayoutParams(dp(40), dp(40))
+        )
         bar.addView(row1)
 
         // Fila 2: grosor + deshacer + borrar todo
@@ -391,16 +404,18 @@ class OverlayController(
                 override fun onStopTrackingTouch(sb: SeekBar) {}
             })
         }
-        row2.addView(seek, LinearLayout.LayoutParams(dp(170), dp(40)))
-        row2.addView(
-            iconButton(R.drawable.ic_undo, "Deshacer") { drawingView.undo() },
-            LinearLayout.LayoutParams(dp(40), dp(40))
-        )
+        row2.addView(seek, LinearLayout.LayoutParams(dp(150), dp(40)))
+        undoButton = iconButton(R.drawable.ic_undo, "Deshacer") { drawingView.undo() }
+        row2.addView(undoButton, LinearLayout.LayoutParams(dp(40), dp(40)))
+        redoButton = iconButton(R.drawable.ic_redo, "Rehacer") { drawingView.redo() }
+        row2.addView(redoButton, LinearLayout.LayoutParams(dp(40), dp(40)))
+        drawingView.onHistoryChanged = { refreshHistoryButtons() }
         row2.addView(
             iconButton(R.drawable.ic_delete, "Borrar todo") { drawingView.clear() },
             LinearLayout.LayoutParams(dp(40), dp(40))
         )
         bar.addView(row2)
+        refreshHistoryButtons()
 
         val params = overlayParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -416,9 +431,96 @@ class OverlayController(
     }
 
     private fun hideToolbar() {
+        hideTextInput()
         toolbar?.let { runCatching { wm.removeView(it) } }
         toolbar = null
         eraserButton = null
+        undoButton = null
+        redoButton = null
+        drawingView.onHistoryChanged = null
+    }
+
+    private fun refreshHistoryButtons() {
+        undoButton?.let { it.isEnabled = drawingView.canUndo; it.alpha = if (drawingView.canUndo) 1f else 0.35f }
+        redoButton?.let { it.isEnabled = drawingView.canRedo; it.alpha = if (drawingView.canRedo) 1f else 0.35f }
+    }
+
+    // ---------- Texto ----------
+
+    /** Muestra un cuadro para escribir; esta ventana sí recibe el teclado. */
+    private fun showTextInput() {
+        if (textInput != null) return
+        val input = EditText(context).apply {
+            hint = "Escribe el texto"
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#9E9E9E"))
+            backgroundTintList = ColorStateList.valueOf(Color.WHITE)
+            isSingleLine = true
+            imeOptions = EditorInfo.IME_ACTION_DONE
+        }
+        fun accept() {
+            val text = input.text.toString().trim()
+            hideTextInput()
+            if (text.isNotEmpty()) {
+                drawingView.eraser = false
+                refreshToolbar()
+                drawingView.addText(text)
+                Toast.makeText(context, "Arrastra el texto con el dedo para moverlo", Toast.LENGTH_SHORT).show()
+            }
+        }
+        input.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) { accept(); true } else false
+        }
+        val buttons = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+        }
+        buttons.addView(textButton("Cancelar") { hideTextInput() })
+        buttons.addView(textButton("Agregar") { accept() })
+
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(8))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#F2212121"))
+                cornerRadius = dp(16).toFloat()
+            }
+            addView(input, LinearLayout.LayoutParams(dp(260), ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(buttons, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        val params = overlayParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            0
+        ).apply {
+            gravity = Gravity.CENTER
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
+        }
+        runCatching { wm.addView(box, params) }.onFailure { return }
+        textInput = box
+        input.requestFocus()
+        input.postDelayed({
+            context.getSystemService(InputMethodManager::class.java)
+                .showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+        }, 150)
+    }
+
+    private fun hideTextInput() {
+        val box = textInput ?: return
+        context.getSystemService(InputMethodManager::class.java)
+            .hideSoftInputFromWindow(box.windowToken, 0)
+        runCatching { wm.removeView(box) }
+        textInput = null
+    }
+
+    private fun textButton(label: String, onClick: () -> Unit) = Button(context).apply {
+        text = label
+        setTextColor(Color.WHITE)
+        setBackgroundColor(Color.TRANSPARENT)
+        setOnClickListener { onClick() }
     }
 
     private fun refreshToolbar() {

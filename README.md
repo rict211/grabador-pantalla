@@ -7,7 +7,7 @@ App para Android que graba la pantalla con audio y deja dibujar encima mientras 
 - **Grabar pantalla:** iniciar, pausar y detener desde una bola flotante (o desde la notificación).
 - **Tiempo de grabación:** se ve en la bola flotante, en la notificación y en la pantalla principal.
 - **Audio:** micrófono, audio interno del celular, ambos mezclados, o sin audio.
-- **Dibujar:** el lápiz del botón flotante activa una capa transparente. Hay 6 colores, grosor ajustable, borrador, deshacer y borrar todo.
+- **Dibujar:** el lápiz del botón flotante activa una capa transparente. Hay 6 colores, grosor ajustable, borrador, texto, deshacer, rehacer y borrar todo.
 - **Mis grabaciones:** galería dentro de la app para reproducir, compartir o eliminar.
 - **Calidad:** 720p o 1080p. Los videos se guardan como MP4 en `Películas/Grabador`, así que también aparecen en la galería del teléfono.
 
@@ -31,6 +31,9 @@ También está en **Actions** → la última ejecución → *Artifacts*.
    - El menú empieza abierto. Toca la bola para cerrarlo o abrirlo: ⏸ pausa / ▶ continúa, ⏹ detiene y guarda, ✏️ dibujar.
    - Arrástrala para moverla; al soltarla se pega al borde de la pantalla.
    - En pausa la bola se pone gris y el tiempo parpadea.
+4. Con el lápiz activo aparece la barra de dibujo arriba:
+   - **T** agrega un texto: escríbelo, toca *Agregar* y arrástralo con el dedo a donde quieras.
+   - ↶ deshace el último trazo o texto, ↷ lo rehace, y la papelera borra todo.
 
 ## Notas
 
