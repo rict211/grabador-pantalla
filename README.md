@@ -1,8 +1,12 @@
 # Grabador de Pantalla
 
-App para Android que graba la pantalla con audio y deja dibujar encima mientras se graba. Los trazos quedan dentro del video.
+App para Android y Windows que graba la pantalla con audio y deja dibujar encima mientras se graba. Los trazos quedan dentro del video.
 
-## Qué hace
+## Windows
+
+La versión para computadora está en [`windows/`](windows/README.md).
+
+## Qué hace (Android)
 
 - **Grabar pantalla:** iniciar, pausar y detener desde una bola flotante (o desde la notificación).
 - **Tiempo de grabación:** se ve en la bola flotante, en la notificación y en la pantalla principal.

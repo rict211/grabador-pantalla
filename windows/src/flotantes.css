@@ -1,0 +1,50 @@
+/* Bola, barra de dibujo y lienzo: ventanas transparentes sobre la pantalla. */
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: transparent; user-select: none; }
+body { font: 600 14px "Segoe UI", system-ui, sans-serif; color: #fff; }
+svg { width: 24px; height: 24px; fill: currentColor; display: block; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.redondo { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
+.redondo:hover { background: #ffffff26; }
+.redondo:active { background: #ffffff40; }
+.redondo[aria-pressed="true"] { background: #d32f2f; }
+.redondo:disabled { opacity: .35; pointer-events: none; }
+:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+
+.columna { display: flex; flex-direction: column; align-items: center; }
+#bola {
+  width: 60px; height: 60px; margin: 4px; flex: none; border-radius: 50%;
+  display: grid; place-items: center; background: #e53935; border: 2px solid #fff;
+  font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums;
+  cursor: grab; touch-action: none; transition: transform .08s;
+}
+#bola.larga { font-size: 12px; }
+#bola:active { transform: scale(.94); }
+.pausada #bola { background: #616161; }
+.pausada #tiempo { animation: parpadeo 1.2s steps(1) infinite; }
+@keyframes parpadeo { 50% { opacity: .3; } }
+#menu { padding: 4px; margin-top: 4px; border-radius: 26px; background: #212121; }
+#menu[hidden] { display: none; }
+#detener { color: #ff5252; }
+
+.caja { background: #212121; border-radius: 16px; padding: 8px; height: 100%; }
+.fila { display: flex; align-items: center; gap: 4px; }
+.color {
+  width: 30px; height: 30px; margin: 0 3px; flex: none; border-radius: 50%;
+  background: var(--c); border: 1px solid #757575;
+}
+.color[aria-pressed="true"] { border: 3px solid #fff; box-shadow: 0 0 0 1px #757575; }
+#grosor { width: 116px; margin: 0 8px; accent-color: #fff; cursor: pointer; }
+#cuadro-texto { margin-top: 10px; }
+#cuadro-texto[hidden] { display: none; }
+#cuadro-texto input {
+  flex: 1; min-width: 0; height: 40px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid #757575; background: #333; color: #fff; font: inherit; user-select: text;
+}
+#cuadro-texto button { height: 40px; padding: 0 14px; border-radius: 8px; }
+#cuadro-texto button:hover { background: #ffffff26; }
+#cuadro-texto button[type="submit"] { background: #d32f2f; }
+
+/* Casi transparente, no del todo: Windows deja pasar los clics por los píxeles vacíos. */
+.lienzo { background: rgb(0 0 0 / .01); cursor: crosshair; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }

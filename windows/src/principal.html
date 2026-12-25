@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' file:; style-src 'self' 'unsafe-inline'">
+<title>Grabador de Pantalla</title><link rel="stylesheet" href="principal.css"></head>
+<body>
+<main>
+  <section class="ajustes">
+    <h1>Grabador de Pantalla</h1>
+    <p class="suave">Graba la pantalla con audio y dibuja encima mientras grabas. Los trazos quedan en el video.</p>
+
+    <fieldset id="zona-pantallas"><legend>Pantalla</legend><div id="pantallas"></div></fieldset>
+
+    <fieldset><legend>Audio</legend>
+      <label><input type="radio" name="audio" value="mic"> Micrófono</label>
+      <label><input type="radio" name="audio" value="sistema"> Audio de la computadora</label>
+      <label><input type="radio" name="audio" value="ambos" checked> Micrófono + audio de la computadora</label>
+      <label><input type="radio" name="audio" value="nada"> Sin audio</label>
+      <select id="microfono" aria-label="Micrófono que se usará"></select>
+    </fieldset>
+
+    <fieldset><legend>Calidad del video</legend>
+      <label><input type="radio" name="calidad" value="720"> 720p (archivo más liviano)</label>
+      <label><input type="radio" name="calidad" value="1080" checked> 1080p (mejor calidad)</label>
+      <label><input type="radio" name="calidad" value="0"> Tamaño original de la pantalla</label>
+    </fieldset>
+
+    <button id="grabar" data-icono="camara"><span>Iniciar grabación</span></button>
+    <p id="aviso" role="status" hidden></p>
+    <p class="suave atajos"><kbd>Ctrl+F9</kbd> grabar o detener · <kbd>Ctrl+F10</kbd> pausa · <kbd>Ctrl+F11</kbd> lápiz · <kbd>Ctrl+F12</kbd> deshacer</p>
+  </section>
+
+  <section class="galeria">
+    <header><h2>Mis grabaciones</h2><button id="carpeta" class="ligero" data-icono="carpeta">Abrir carpeta</button></header>
+    <p id="vacia" class="suave">Todavía no hay grabaciones.</p>
+    <ul id="videos"></ul>
+  </section>
+</main>
+<dialog id="reproductor"><video controls></video><form method="dialog"><span id="titulo"></span><button class="ligero">Cerrar</button></form></dialog>
+<dialog id="confirmar"><p>¿Enviar esta grabación a la papelera?</p><p id="cual" class="suave"></p>
+  <form method="dialog"><button class="ligero" value="no">Cancelar</button><button class="rojo" value="si">Eliminar</button></form></dialog>
+<script src="comun.js"></script><script src="principal.js"></script></body></html>

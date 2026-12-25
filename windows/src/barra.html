@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' file:; style-src 'self' 'unsafe-inline'">
+<title>Barra de dibujo</title><link rel="stylesheet" href="flotantes.css"></head>
+<body><div class="caja">
+  <div class="fila">
+    <div class="fila" id="colores"></div>
+    <button class="redondo" id="borrador" data-icono="borrador" title="Borrador" aria-label="Borrador" aria-pressed="false"></button>
+    <button class="redondo" id="texto" data-icono="texto" title="Agregar texto" aria-label="Agregar texto"></button>
+    <input type="range" id="grosor" min="2" max="38" value="6" title="Grosor" aria-label="Grosor">
+    <button class="redondo" id="deshacer" data-icono="deshacer" title="Deshacer (Ctrl+F12)" aria-label="Deshacer" disabled></button>
+    <button class="redondo" id="rehacer" data-icono="rehacer" title="Rehacer" aria-label="Rehacer" disabled></button>
+    <button class="redondo" id="vaciar" data-icono="eliminar" title="Borrar todo" aria-label="Borrar todo" disabled></button>
+  </div>
+  <form class="fila" id="cuadro-texto" hidden>
+    <input id="escrito" placeholder="Escribe el texto y luego arrástralo a su lugar" aria-label="Texto" maxlength="200" autocomplete="off">
+    <button type="button" id="cancelar">Cancelar</button>
+    <button type="submit">Agregar</button>
+  </form>
+</div><script src="comun.js"></script><script src="barra.js"></script></body></html>

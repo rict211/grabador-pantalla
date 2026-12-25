@@ -1,0 +1,61 @@
+:root {
+  color-scheme: light dark;
+  --fondo: #f6f4f3; --panel: #fff; --texto: #1f1b1a; --suave: #6b6361; --borde: #ded8d6; --rojo: #d32f2f; --rojo-oscuro: #b71c1c;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --fondo: #1a1716; --panel: #262221; --texto: #f3eeec; --suave: #b0a7a4; --borde: #403937; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100vh; background: var(--fondo); color: var(--texto); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+main { display: grid; grid-template-columns: 370px 1fr; height: 100%; }
+section { overflow-y: auto; padding: 24px; }
+.ajustes { background: var(--panel); border-right: 1px solid var(--borde); }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 18px; margin: 0; }
+p { margin: 0; }
+.suave { color: var(--suave); font-size: 13px; }
+fieldset { border: 0; padding: 0; margin: 18px 0 0; }
+legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
+label { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; }
+input[type="radio"] { accent-color: var(--rojo); width: 17px; height: 17px; margin: 0; }
+select { width: 100%; margin-top: 6px; padding: 7px 8px; font: inherit; font-size: 13px; color: inherit; background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; }
+svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+button { font: inherit; font-weight: 600; cursor: pointer; border: 0; border-radius: 8px; padding: 8px 14px; display: inline-flex; align-items: center; gap: 8px; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid var(--rojo); outline-offset: 2px; }
+.rojo, #grabar { background: var(--rojo); color: #fff; }
+.rojo:hover, #grabar:hover:enabled { background: var(--rojo-oscuro); }
+#grabar { width: 100%; justify-content: center; margin-top: 22px; padding: 13px; font-size: 16px; }
+.ligero { background: transparent; color: inherit; border: 1px solid var(--borde); font-size: 13px; padding: 6px 12px; }
+.ligero:hover { border-color: var(--suave); }
+#aviso { margin-top: 12px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--borde); font-size: 14px; }
+#aviso.error { border-color: var(--rojo); }
+.atajos { margin-top: 14px; line-height: 1.9; }
+kbd { font: 600 12px "Segoe UI", system-ui, sans-serif; border: 1px solid var(--borde); border-radius: 4px; padding: 1px 5px; }
+
+#pantallas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pantalla { flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; font-weight: 400; font-size: 13px; text-align: left; color: inherit; background: transparent; border: 2px solid var(--borde); }
+.pantalla[aria-pressed="true"] { border-color: var(--rojo); }
+.pantalla img { width: 100%; aspect-ratio: 16 / 10; object-fit: contain; background: #000; border-radius: 4px; }
+
+.galeria header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+#videos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+#videos li { background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; overflow: hidden; }
+#videos li.nuevo { border-color: var(--rojo); }
+.ver { position: relative; display: block; width: 100%; padding: 0; border-radius: 0; background: #000; color: #fff; }
+.ver video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; }
+.ver svg { position: absolute; inset: 0; margin: auto; width: 44px; height: 44px; padding: 8px; border-radius: 50%; background: #000a; }
+.ver:hover svg { background: var(--rojo); }
+.duracion { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; background: #000b; font-size: 12px; }
+.datos { display: flex; align-items: center; gap: 2px; padding: 8px 6px 8px 12px; }
+.datos div { flex: 1; min-width: 0; font-size: 13px; }
+.datos button { padding: 7px; background: transparent; color: var(--suave); }
+.datos button:hover { color: var(--rojo); }
+
+dialog { border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); color: var(--texto); padding: 18px; }
+dialog::backdrop { background: #000a; }
+dialog form { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 14px; }
+#reproductor { width: min(92vw, 1200px); padding: 12px; }
+#reproductor video { width: 100%; max-height: 78vh; background: #000; border-radius: 6px; display: block; }
+#titulo { flex: 1; font-size: 13px; color: var(--suave); }

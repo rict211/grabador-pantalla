@@ -1,0 +1,22 @@
+{
+  "name": "grabador-pantalla",
+  "productName": "Grabador de Pantalla",
+  "version": "1.5.0",
+  "description": "Graba la pantalla con audio y dibuja encima mientras grabas",
+  "author": "rict211",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "prueba": "node pruebas/e2e.js",
+    "instalador": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  },
+  "dependencies": {
+    "mediabunny": "1.66.8"
+  }
+}
