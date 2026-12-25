@@ -71,6 +71,12 @@ function arrastrarReal(x1, y1, x2, y2) {
     await bola.click('#lapiz');
     await hasta(async () => (await estado('Capa de dibujo')).visible && (await estado('Barra de dibujo')).visible, 'aparece la capa de dibujo');
     const area = await lienzo.evaluate(() => ({ w: innerWidth, h: innerHeight, dpr: devicePixelRatio }));
+    const sitio = await app.evaluate(({ BrowserWindow, screen }) => ({
+      capa: BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'Capa de dibujo').getContentBounds(),
+      pantalla: screen.getPrimaryDisplay().bounds,
+      trabajo: screen.getPrimaryDisplay().workArea,
+    }));
+    console.log('  pantalla:', JSON.stringify({ ...sitio, area }));
     const y = Math.round(area.h * 0.7);
     const x1 = Math.round(area.w * 0.3);
     const x2 = Math.round(area.w * 0.7);
@@ -137,7 +143,8 @@ function arrastrarReal(x1, y1, x2, y2) {
     const [archivo] = fs.readdirSync(path.join(videos, 'Grabador'));
     assert.match(archivo, /^Grabacion_.*\.mp4$/);
     fs.copyFileSync(path.join(videos, 'Grabador', archivo), path.join(capturas, 'grabacion.mp4'));
-    const v = await principal.evaluate(async () => {
+    const donde = (sitio.capa.y - sitio.pantalla.y + y) / sitio.pantalla.height;
+    const v = await principal.evaluate(async (alturaTrazo) => {
       const video = document.createElement('video');
       video.src = document.querySelector('#videos video').src.split('#')[0];
       video.muted = true;
@@ -147,20 +154,35 @@ function arrastrarReal(x1, y1, x2, y2) {
       c.height = video.videoHeight;
       const g = c.getContext('2d', { willReadFrequently: true });
       const rojos = [];
+      const filas = new Set();
+      let muestra = null;
       for (let t = 0.5; t < video.duration; t += 0.5) {
         await new Promise((ok) => { video.onseeked = ok; video.currentTime = t; });
         g.drawImage(video, 0, 0);
-        const [r, v2, a] = g.getImageData(Math.round(c.width / 2), Math.round(c.height * 0.7), 1, 1).data;
-        rojos.push(r > 180 && v2 < 110 && a < 110);
+        const columna = g.getImageData(Math.round(c.width / 2), 0, 1, c.height).data;
+        const esRojo = (f) => columna[f * 4] > 180 && columna[f * 4 + 1] < 110 && columna[f * 4 + 2] < 110;
+        for (let f = 0; f < c.height; f += 1) if (esRojo(f)) filas.add(f);
+        const rojo = esRojo(Math.round(c.height * alturaTrazo));
+        rojos.push(rojo);
+        // Una miniatura de la mitad del video, para revisarla en el registro si algo falla.
+        if (!muestra && t > video.duration / 2) {
+          const m = document.createElement('canvas');
+          m.width = 320;
+          m.height = Math.round((320 * c.height) / c.width);
+          m.getContext('2d').drawImage(c, 0, 0, m.width, m.height);
+          muestra = m.toDataURL('image/jpeg', 0.6);
+        }
       }
       let volumen = null;
       try {
         const d = await new OfflineAudioContext(1, 48000, 48000).decodeAudioData(await (await fetch(video.src)).arrayBuffer());
         volumen = { segundos: d.duration, pico: d.getChannelData(0).reduce((m, x) => Math.max(m, Math.abs(x)), 0) };
       } catch { /* sin pista de audio, o la página no puede leer el archivo */ }
-      return { ancho: c.width, alto: c.height, duracion: video.duration, rojos, volumen };
-    });
-    console.log('  video:', JSON.stringify({ archivo, marcado, ...v, rojos: v.rojos.map(Number).join('') }));
+      const f = [...filas];
+      return { ancho: c.width, alto: c.height, duracion: video.duration, rojos, volumen, filasRojas: f.length ? [Math.min(...f), Math.max(...f)] : null, muestra };
+    }, donde);
+    console.log('  video:', JSON.stringify({ archivo, marcado, ...v, muestra: undefined, donde, rojos: v.rojos.map(Number).join('') }));
+    if (!v.rojos.includes(true)) console.log('  muestra:', v.muestra);
     assert.equal(v.alto % 2 + v.ancho % 2, 0);
     assert.ok(v.alto <= 720);
     assert.ok(Math.abs(v.duracion - marcado) < 2, `dura ${v.duracion} s y el reloj marcaba ${marcado} s`);
@@ -182,7 +204,7 @@ function arrastrarReal(x1, y1, x2, y2) {
     paso('cerrar la app durante una grabación la guarda');
   } catch (error) {
     console.error(error);
-    process.exitCode = 1;
     app.process().kill();
+    process.exit(1);
   }
 })();
