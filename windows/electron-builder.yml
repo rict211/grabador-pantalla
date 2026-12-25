@@ -1,0 +1,17 @@
+appId: com.grabador.pantalla
+productName: Grabador de Pantalla
+directories:
+  output: dist
+  buildResources: recursos
+files:
+  - src/**
+  - package.json
+win:
+  icon: src/icono.png
+  target: nsis
+nsis:
+  artifactName: GrabadorPantalla-Windows-Instalador.${ext}
+  oneClick: true
+  perMachine: false
+  shortcutName: Grabador de Pantalla
+  language: "3082"
